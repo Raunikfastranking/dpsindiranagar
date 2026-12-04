@@ -66,14 +66,24 @@ function get_testimonial_embed_url($url) {
         return 'https://www.youtube.com/embed/' . $mShort[1];
     }
 
-    // youtube.com/shorts/<id>
-    if (preg_match('/youtube\.com\/shorts\/([^?&#]+)/i', $url, $mShorts)) {
+    // youtube.com/shorts/<id> and youtube.com/live/<id>
+    if (preg_match('/youtube\.com\/(?:shorts|live)\/([^?&#\/]+)/i', $url, $mShorts)) {
         return 'https://www.youtube.com/embed/' . $mShorts[1];
     }
 
     // youtube.com/embed/<id>
     if (preg_match('/youtube\.com\/embed\/([^?&#]+)/i', $url, $mEmbed)) {
         return 'https://www.youtube.com/embed/' . $mEmbed[1];
+    }
+
+    // Instagram reels / posts / tv -> official embed
+    if (preg_match('/(?:instagram\.com|instagr\.am)\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i', $url, $mIg)) {
+        return 'https://www.instagram.com/' . strtolower($mIg[1]) . '/' . $mIg[2] . '/embed/';
+    }
+
+    // Facebook watch / reels / videos / shares / fb.watch -> official video plugin
+    if (preg_match('/(?:facebook\.com|fb\.com|fb\.watch|fb\.com)/i', $url)) {
+        return 'https://www.facebook.com/plugins/video.php?href=' . rawurlencode($url) . '&show_text=false';
     }
 
     // Vimeo
@@ -403,6 +413,10 @@ function get_testimonial_embed_url($url) {
                                             foreach ($videos as $video) {
                                                 $videoUrl = $video["media_url"] ?? $video["page_link"] ?? '';
                                                 $mediaFile = !empty($video["media_file"]) ? ((strpos($video["media_file"], 'http') === 0) ? $video["media_file"] : ($api_url . '/' . ltrim($video["media_file"], '/'))) : '';
+                                                if (empty($mediaFile) && preg_match('/\.(mp4|webm|ogg|ogv|mov|m4v)(\?|#|$)/i', $videoUrl)) {
+                                                    $mediaFile = $videoUrl;
+                                                    $videoUrl = '';
+                                                }
                                                 $embedUrl = get_testimonial_embed_url($videoUrl);
                                                 $caption = $video['caption'] ?? $video['media_alt_text'] ?? '';
                                         ?>
